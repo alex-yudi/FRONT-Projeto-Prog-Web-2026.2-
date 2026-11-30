@@ -33,8 +33,8 @@ export function mascararCep(valor: string): string {
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
 }
 
-export function formatarDistancia(metros?: number): string | null {
-  if (metros === undefined) return null
+export function formatarDistancia(metros?: number | null): string | null {
+  if (metros === undefined || metros === null) return null
   if (metros < 1000) return `${metros}m`
   return `${(metros / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`
 }

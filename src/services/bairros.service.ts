@@ -1,5 +1,5 @@
-import { mockApi } from '@/mocks/server'
+import { api } from '@/lib/http'
 import type { BairroResponse } from '@/types'
 
-/** TODO backend: endpoint existe só no mock (seletor de bairro da Topbar). */
-export const getBairros = () => mockApi.get<BairroResponse[]>('/bairros')
+/** GET /negocios/bairros — bairros que têm negócios, com o centro de cada um (seletor de bairro). */
+export const getBairros = (cidade?: string) => api.get<BairroResponse[]>('/negocios/bairros', { cidade })

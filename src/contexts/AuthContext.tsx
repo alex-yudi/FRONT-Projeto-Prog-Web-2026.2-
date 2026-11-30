@@ -1,4 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { EVENTO_SESSAO_EXPIRADA } from '@/lib/http'
 import { clearToken, type TokenPayload } from '@/lib/token'
 import { getSessao, login, logout } from '@/services/auth.service'
 import { getMe } from '@/services/usuarios.service'
@@ -45,6 +46,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (sessao) void recarregarUsuario()
     else setUsuario(null)
   }, [sessao, recarregarUsuario])
+
+  // O cliente HTTP avisa quando o token vence ou é recusado; o RequireAuth leva ao login.
+  useEffect(() => {
+    const aoExpirar = () => {
+      setSessao(null)
+      setUsuario(null)
+    }
+    window.addEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar)
+    return () => window.removeEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar)
+  }, [])
 
   const entrar = useCallback(async (dados: LoginRequest) => {
     setSessao(await login(dados))

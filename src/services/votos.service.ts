@@ -1,4 +1,4 @@
-import { mockApi } from '@/mocks/server'
+import { api } from '@/lib/http'
 import type { AvaliacaoResponse } from '@/types'
 
 /**
@@ -6,4 +6,4 @@ import type { AvaliacaoResponse } from '@/types'
  * `util` é sempre enviado: na API, um corpo sem ele vira util=false.
  */
 export const votar = (negocioId: number, avisoId: number, util: boolean) =>
-  mockApi.put<AvaliacaoResponse>(`/negocios/${negocioId}/avisos/${avisoId}/votos/me`, { util })
+  api.put<AvaliacaoResponse>(`/negocios/${negocioId}/avisos/${avisoId}/votos/me`, { util })

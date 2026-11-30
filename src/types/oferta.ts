@@ -8,10 +8,8 @@ export interface OfertaResponse {
   preco: number
   /** null = sem prazo. A API não filtra as vencidas. */
   validade: DataISO | null
-
-  // mock-only
-  /** Ex.: "kg", "dúzia". */
-  unidade?: string
+  /** Unidade do preço, ex.: "kg", "dúzia" (R$ 6,90/kg). null = preço por item. */
+  unidade: string | null
 }
 
 /** Mesmo formato para POST e PUT. */
@@ -23,4 +21,6 @@ export interface OfertaRequest {
   /** >= 0. */
   preco: number
   validade?: DataISO | null
+  /** Opcional, até 20 caracteres. */
+  unidade?: string | null
 }

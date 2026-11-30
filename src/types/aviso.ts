@@ -2,7 +2,7 @@ import type { DataHoraLocal } from './common'
 
 export type CategoriaAviso = 'PRECO' | 'ESTOQUE' | 'ATENDIMENTO'
 
-/** mock-only — TODO backend: resposta do dono ao aviso. */
+/** Resposta do dono do negócio ao aviso (Confirmar / Contestar do Painel). */
 export type RespostaDono = 'CONFIRMADO' | 'CONTESTADO'
 
 export interface AvisoResponse {
@@ -15,12 +15,12 @@ export interface AvisoResponse {
   votosUtil: number
   votosNaoUtil: number
 
-  // mock-only
-  autorNome?: string
-  negocioNome?: string
-  /** Voto do usuário logado: true = útil, false = não confere, null = não votou. */
-  meuVoto?: boolean | null
-  respostaDono?: RespostaDono | null
+  autorNome: string
+  negocioNome: string
+  /** Voto do usuário logado: true = útil, false = não confere, null = não votou (ou visitante). */
+  meuVoto: boolean | null
+  /** null = o dono ainda não revisou. Editar o aviso volta para null. */
+  respostaDono: RespostaDono | null
 }
 
 /** Mesmo formato para POST e PUT. */
@@ -43,7 +43,6 @@ export interface AvaliacaoResponse {
   criadoEm: DataHoraLocal
 }
 
-/** mock-only — TODO backend */
 export interface RespostaDonoRequest {
   resposta: RespostaDono
 }

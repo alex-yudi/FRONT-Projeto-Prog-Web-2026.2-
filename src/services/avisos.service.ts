@@ -1,20 +1,20 @@
-import { mockApi } from '@/mocks/server'
+import { api } from '@/lib/http'
 import type { AvisoRequest, AvisoResponse, Paginacao, RespostaDono } from '@/types'
 
 const base = (negocioId: number) => `/negocios/${negocioId}/avisos`
 
 /** GET — paginado e público. Não existe GET de um aviso por id. */
 export const getAvisos = (negocioId: number, params?: Paginacao) =>
-  mockApi.get<AvisoResponse[]>(base(negocioId), params)
+  api.get<AvisoResponse[]>(base(negocioId), params)
 
 export const criarAviso = (negocioId: number, dados: AvisoRequest) =>
-  mockApi.post<AvisoResponse>(base(negocioId), dados)
+  api.post<AvisoResponse>(base(negocioId), dados)
 
 export const atualizarAviso = (negocioId: number, avisoId: number, dados: AvisoRequest) =>
-  mockApi.put<AvisoResponse>(`${base(negocioId)}/${avisoId}`, dados)
+  api.put<AvisoResponse>(`${base(negocioId)}/${avisoId}`, dados)
 
-export const excluirAviso = (negocioId: number, avisoId: number) => mockApi.delete(`${base(negocioId)}/${avisoId}`)
+export const excluirAviso = (negocioId: number, avisoId: number) => api.delete(`${base(negocioId)}/${avisoId}`)
 
-/** TODO backend: endpoint existe só no mock (Confirmar / Contestar do Dashboard). */
+/** PUT .../resposta-dono — só o dono do negócio (ou ADMIN) confirma ou contesta. */
 export const responderAviso = (negocioId: number, avisoId: number, resposta: RespostaDono) =>
-  mockApi.put<AvisoResponse>(`${base(negocioId)}/${avisoId}/resposta-dono`, { resposta })
+  api.put<AvisoResponse>(`${base(negocioId)}/${avisoId}/resposta-dono`, { resposta })

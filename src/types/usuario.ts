@@ -5,8 +5,13 @@ export interface UsuarioResponse {
   /** 8 dígitos, sem hífen. */
   cep: string
   numero: string
+  /** Vêm do CEP; nulos em contas criadas antes da geolocalização. O bairro é o filtro sem GPS. */
+  bairro: string | null
+  cidade: string | null
+  uf: string | null
 }
 
+/** O back deriva bairro e cidade do CEP: o cadastro envia só CEP e número. */
 export interface UsuarioRegistroRequest {
   nome: string
   email: string

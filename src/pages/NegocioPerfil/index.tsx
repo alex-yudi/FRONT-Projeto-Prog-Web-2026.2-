@@ -56,7 +56,6 @@ function Perfil({ id }: { id: number }) {
   const [pedidoEnviado, setPedidoEnviado] = useState(false)
   const [erroPedido, setErroPedido] = useState('')
 
-  // useCallback: carregar só muda quando o id muda, então o useEffect abaixo roda uma vez por negócio.
   const carregar = useCallback(async () => {
     try {
       const n = await getNegocio(id)
@@ -90,7 +89,7 @@ function Perfil({ id }: { id: number }) {
   const endereco = [
     CATEGORIAS[negocio.categoria],
     `${negocio.logradouro ?? 'Endereço não informado'}, ${negocio.numero} — ${negocio.bairro}`,
-    temDono ? negocio.distanciaMetros !== undefined && `${negocio.distanciaMetros}m de você` : 'citado por vizinhos',
+    temDono ? negocio.distanciaMetros != null && `${negocio.distanciaMetros}m de você` : 'citado por vizinhos',
   ]
     .filter(Boolean)
     .join(' · ')

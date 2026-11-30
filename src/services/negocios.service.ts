@@ -1,4 +1,4 @@
-import { mockApi } from '@/mocks/server'
+import { api } from '@/lib/http'
 import type {
   NegocioFiltros,
   NegocioMetricas,
@@ -8,22 +8,35 @@ import type {
   ReivindicacaoResponse,
 } from '@/types'
 
-/** GET /negocios — paginado; `bairro` é igualdade exata; `q` busca no nome e na descrição. */
-export const getNegocios = (filtros?: NegocioFiltros) => mockApi.get<NegocioResponse[]>('/negocios', filtros)
+/**
+ * GET /negocios — paginado. Use os `filtros` do `useBairro()`: com `raio` traz os negócios perto do
+ * GPS (ignora o bairro); com `lat`/`lng` preenche `distanciaMetros`. `q` busca no nome e na descrição.
+ */
+export const getNegocios = (filtros?: NegocioFiltros) => api.get<NegocioResponse[]>('/negocios', filtros)
 
-export const getNegocio = (id: number) => mockApi.get<NegocioResponse>(`/negocios/${id}`)
+/** GET /negocios/:id — conta uma visualização (exceto para o dono); com login, traz `seguindo`. */
+export const getNegocio = (id: number) => api.get<NegocioResponse>(`/negocios/${id}`)
 
-/** POST /negocios — usuário comum vira dono; ADMIN cria sem dono. */
-export const criarNegocio = (dados: NegocioRequest) => mockApi.post<NegocioResponse>('/negocios', dados)
+/** PUT /negocios/:id/seguidores/me — idempotente. O dono não pode seguir o próprio negócio (422). */
+export const seguirNegocio = (id: number) => api.put<void>(`/negocios/${id}/seguidores/me`)
+
+/** DELETE /negocios/:id/seguidores/me — idempotente. */
+export const deixarDeSeguirNegocio = (id: number) => api.delete(`/negocios/${id}/seguidores/me`)
+
+/**
+ * POST /negocios — usuário comum vira dono; ADMIN cria sem dono. Rua, bairro e cidade vêm do CEP;
+ * `latitude`/`longitude` são o pino confirmado no mapa (obrigatórios). No PUT, sem `catalogo` a lista é apagada.
+ */
+export const criarNegocio = (dados: NegocioRequest) => api.post<NegocioResponse>('/negocios', dados)
 
 export const atualizarNegocio = (id: number, dados: NegocioRequest) =>
-  mockApi.put<NegocioResponse>(`/negocios/${id}`, dados)
+  api.put<NegocioResponse>(`/negocios/${id}`, dados)
 
 /** DELETE /negocios/:id — sem volta; apaga também ofertas e avisos. */
-export const excluirNegocio = (id: number) => mockApi.delete(`/negocios/${id}`)
+export const excluirNegocio = (id: number) => api.delete(`/negocios/${id}`)
 
 export const reivindicarNegocio = (id: number, dados?: ReivindicacaoRequest) =>
-  mockApi.post<ReivindicacaoResponse>(`/negocios/${id}/reivindicacoes`, dados ?? {})
+  api.post<ReivindicacaoResponse>(`/negocios/${id}/reivindicacoes`, dados ?? {})
 
-/** TODO backend: endpoint existe só no mock (números do Dashboard). */
-export const getMetricasNegocio = (id: number) => mockApi.get<NegocioMetricas>(`/negocios/${id}/metricas`)
+/** GET /negocios/:id/metricas — números do Painel (só o dono ou ADMIN). */
+export const getMetricasNegocio = (id: number) => api.get<NegocioMetricas>(`/negocios/${id}/metricas`)
