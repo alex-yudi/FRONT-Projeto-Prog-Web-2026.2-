@@ -170,6 +170,12 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
         />
       </Campo>
 
+      <Catalogo
+        itens={form.catalogo ?? []}
+        erro={Object.entries(erros).find(([campo]) => campo.startsWith('catalogo'))?.[1]}
+        onChange={(catalogo) => setForm((f) => ({ ...f, catalogo }))}
+      />
+
       <button
         type="submit"
         className="mt-7 h-[52px] w-full cursor-pointer rounded-card bg-primaria font-semibold text-white transition hover:brightness-110 active:scale-[0.99]"
@@ -177,5 +183,81 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
         {textoBotao}
       </button>
     </form>
+  )
+}
+
+const MAXIMO_ITENS = 30
+const MAXIMO_CARACTERES = 60
+
+interface CatalogoProps {
+  itens: string[]
+  erro?: string
+  onChange: (itens: string[]) => void
+}
+
+function Catalogo({ itens, erro, onChange }: CatalogoProps) {
+  const [novo, setNovo] = useState('')
+  const [aviso, setAviso] = useState('')
+  const cheio = itens.length >= MAXIMO_ITENS
+
+  function adicionar() {
+    const item = novo.trim()
+    if (!item) return
+    if (itens.some((i) => i.toLocaleLowerCase('pt-BR') === item.toLocaleLowerCase('pt-BR'))) {
+      setAviso(`"${item}" já está no catálogo.`)
+      return
+    }
+    onChange([...itens, item])
+    setNovo('')
+    setAviso('')
+  }
+
+  return (
+    <Campo rotulo={`Catálogo (opcional) · ${itens.length}/${MAXIMO_ITENS}`} erro={aviso || erro} className="mt-4">
+      <div className="flex gap-3">
+        <Input
+          placeholder={cheio ? 'Limite de itens atingido' : 'Ex: Alface crespa'}
+          aria-label="Novo item do catálogo"
+          maxLength={MAXIMO_CARACTERES}
+          disabled={cheio}
+          value={novo}
+          onChange={(e) => {
+            setNovo(e.target.value)
+            setAviso('')
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              adicionar()
+            }
+          }}
+        />
+        <button
+          type="button"
+          onClick={adicionar}
+          disabled={cheio || !novo.trim()}
+          className="h-11 shrink-0 cursor-pointer rounded-input bg-primaria px-5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Adicionar
+        </button>
+      </div>
+      {itens.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Itens do catálogo">
+          {itens.map((item) => (
+            <li key={item} className="flex h-9 items-center gap-2 rounded-pilula border-[1.5px] border-borda bg-superficie pr-1.5 pl-4 text-[13px]">
+              {item}
+              <button
+                type="button"
+                onClick={() => onChange(itens.filter((i) => i !== item))}
+                aria-label={`Remover ${item}`}
+                className="flex size-6 cursor-pointer items-center justify-center rounded-full text-texto-secundario transition hover:bg-alerta-fundo hover:text-perigo"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Campo>
   )
 }
