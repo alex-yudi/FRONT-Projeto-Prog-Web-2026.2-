@@ -8,7 +8,7 @@ export const CENTRO_MOSSORO: Coordenada = { latitude: -5.1875, longitude: -37.34
 
 
 /** Raio da busca por proximidade (regra: até 2 km da posição do usuário). */
-export const RAIO_PADRAO_METROS = 2000
+export const RAIO_PADRAO_METROS = 2500
 
 const RAIO_TERRA_METROS = 6_371_000
 
