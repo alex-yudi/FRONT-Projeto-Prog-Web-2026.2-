@@ -28,6 +28,8 @@ export interface BairroValue {
   /** Posição do GPS; só em memória, nunca salva. */
   gps: Coordenada | null
   statusGps: StatusGps
+  /** Pede o GPS de novo e volta ao bairro "de casa" (botão "Minha localização" do mapa). */
+  localizar: () => void
   /** 'raio' = GPS liberado e bairro do usuário selecionado; 'bairro' = os outros casos. */
   modo: 'raio' | 'bairro'
   /** Pronto para a busca: `getNegocios({ ...filtros, size })`. */
@@ -62,7 +64,7 @@ function maisProximo(bairros: BairroResponse[], ponto: Coordenada): string | nul
 
 export function BairroProvider({ children }: { children: ReactNode }) {
   const { sessao, usuario } = useAuth()
-  const { status: statusGps, posicao: gps } = useLocalizacao()
+  const { status: statusGps, posicao: gps, atualizar } = useLocalizacao()
   const [lista, setLista] = useState<BairroResponse[]>([])
   const [escolhaVisitante, setEscolhaVisitante] = useState<string | null>(lerEscolhaVisitante)
   // A escolha da sessão vale só para quem a fez: ao entrar ou sair, volta ao bairro "de casa".
@@ -95,6 +97,11 @@ export function BairroProvider({ children }: { children: ReactNode }) {
     [dono],
   )
 
+  const localizar = useCallback(() => {
+    setSelecao(null)
+    atualizar()
+  }, [atualizar])
+
   const valor = useMemo<BairroValue>(() => {
     const nome = selecionado ?? bairroDoUsuario ?? PADRAO
     const bairros =
@@ -126,12 +133,13 @@ export function BairroProvider({ children }: { children: ReactNode }) {
       bairroDoUsuario,
       gps,
       statusGps,
+      localizar,
       modo,
       filtros,
       centro,
       precisaEscolherBairro,
     }
-  }, [lista, selecionado, bairroDoUsuario, usuario, gps, statusGps, sessao, escolhaVisitante, selecionar])
+  }, [lista, selecionado, bairroDoUsuario, usuario, gps, statusGps, sessao, escolhaVisitante, selecionar, localizar])
 
   return <BairroContext.Provider value={valor}>{children}</BairroContext.Provider>
 }

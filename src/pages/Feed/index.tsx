@@ -97,7 +97,7 @@ function CardPromo({ negocio, ofertas }: { negocio: NegocioResponse; ofertas: Of
 }
 
 export default function FeedPage() {
-  const { nome, filtros, centro, gps, precisaEscolherBairro } = useBairro()
+  const { nome, modo, filtros, centro, gps, precisaEscolherBairro } = useBairro()
   const { sessao } = useAuth()
   const navigate = useNavigate()
   const { data, carregando, erro, recarregar } = useAsync(() => carregarFeed(filtros), [filtros])
@@ -111,6 +111,7 @@ export default function FeedPage() {
           ({
             id: n.id,
             nome: n.nome,
+            categoria: n.categoria,
             latitude: n.latitude ?? undefined,
             longitude: n.longitude ?? undefined,
             tipo: (data?.ofertas[n.id]?.length ?? 0) > 0 ? 'promo' : (data?.avisos[n.id]?.length ?? 0) > 0 ? 'aviso' : 'neutro',
@@ -132,7 +133,7 @@ export default function FeedPage() {
   const vazio = !!data && data.negocios.length === 0 && !precisaEscolherBairro
 
   return (
-    <div className="grid min-w-0 flex-1 lg:h-[calc(100vh-4rem)] lg:grid-cols-[3fr_2fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+    <div className="grid min-w-0 flex-1 lg:h-[calc(100vh-4rem)] lg:flex-none lg:grid-cols-[3fr_2fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
       <Mapa pinos={pinos} centro={centro} voce={gps} className="min-h-[300px] lg:h-full lg:min-h-0" />
 
       <section className="min-w-0 bg-fundo-claro px-6 py-6 lg:overflow-y-auto">
@@ -157,10 +158,13 @@ export default function FeedPage() {
               🗺️
             </span>
             <h2 className="mt-3 font-display text-[22px] font-black leading-tight text-texto">
-              Ainda não existem negócios cadastrados neste bairro
+              {modo === 'raio'
+                ? 'Ainda não existem negócios cadastrados a até 5 km de você'
+                : 'Ainda não existem negócios cadastrados neste bairro'}
             </h2>
             <p className="font-corpo text-[13px] text-texto-secundario">
-              Conhece uma vendinha, um mercado ou um serviço aqui perto? Seja o primeiro a colocar {nome} no mapa.
+              Conhece uma vendinha, um mercado ou um serviço aqui perto? Seja o primeiro a colocar{' '}
+              {modo === 'raio' ? 'sua região' : nome} no mapa.
             </p>
             <div className="mt-3 flex flex-wrap gap-3">
               <Link to={PATHS.novoNegocio} className={classeBotao('primario')}>

@@ -75,7 +75,7 @@ function Destaque({ linha }: { linha: Linha }) {
 }
 
 export default function BuscaPage() {
-  const { nome, filtros, centro, gps, precisaEscolherBairro } = useBairro()
+  const { nome, modo, filtros, centro, gps, precisaEscolherBairro } = useBairro()
   const { data, carregando, erro, recarregar } = useAsync(() => carregarLinhas(filtros), [filtros])
   const [texto, setTexto] = useState('')
   const [termo, setTermo] = useState('')
@@ -102,6 +102,7 @@ export default function BuscaPage() {
           ({
             id: l.negocio.id,
             nome: l.negocio.nome,
+            categoria: l.negocio.categoria,
             latitude: l.negocio.latitude ?? undefined,
             longitude: l.negocio.longitude ?? undefined,
             tipo: l.ofertas.length > 0 ? 'promo' : l.avisos.length > 0 ? 'aviso' : 'neutro',
@@ -111,7 +112,7 @@ export default function BuscaPage() {
   )
 
   return (
-    <div className="flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:overflow-hidden">
+    <div className="flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:flex-none lg:overflow-hidden">
       <section className="shrink-0 bg-fundo px-6 py-6 sm:px-[54px]">
         <div className="flex items-center gap-2 rounded-card border border-borda bg-superficie px-4 shadow-card">
           <span aria-hidden="true">🔍</span>
@@ -169,7 +170,10 @@ export default function BuscaPage() {
               </ul>
               {resultados.length === 0 && (
                 <div className="mt-4">
-                  <Vazio>Nada encontrado em {nome}. Tente outro termo ou outra categoria.</Vazio>
+                  <Vazio>
+                    Nada encontrado {modo === 'raio' ? 'a até 5 km de você' : `em ${nome}`}. Tente outro termo ou outra
+                    categoria.
+                  </Vazio>
                 </div>
               )}
             </>
