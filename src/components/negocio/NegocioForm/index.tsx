@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Campo, Input, Select, Textarea } from '@/components/ui/Campo'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import MapaPino from '@/components/negocio/MapaPino'
+import { Campo, Input, Textarea } from '@/components/ui/Campo'
 import { getProblem } from '@/lib/problem'
-import { getBairros } from '@/services/bairros.service'
-import type { BairroResponse, CategoriaNegocio, NegocioRequest } from '@/types'
+import { resolverCep } from '@/services/localizacao.service'
+import type { CategoriaNegocio, EnderecoResolvido, NegocioRequest } from '@/types'
+import { mascararCep, somenteDigitos } from '@/utils/format'
 
 const CATEGORIAS: { valor: CategoriaNegocio; rotulo: string; largura: string }[] = [
   { valor: 'HORTIFRUTI', rotulo: 'Hortifruti', largura: 'w-[112px]' },
@@ -19,17 +21,54 @@ interface Props {
 }
 
 export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
-  const [bairros, setBairros] = useState<BairroResponse[]>([])
-  const [form, setForm] = useState(inicial)
+  const [form, setForm] = useState<NegocioRequest>({ ...inicial, cep: mascararCep(inicial.cep) })
   const [erros, setErros] = useState<Record<string, string>>({})
   const [erroGeral, setErroGeral] = useState('')
+  const [endereco, setEndereco] = useState<EnderecoResolvido | null>(null)
+  const [erroCep, setErroCep] = useState('')
+  const [buscandoCep, setBuscandoCep] = useState(false)
+  // true depois que a pessoa arrasta o pino: a partir daí o CEP/número não o movem mais.
+  const moveuPino = useRef(false)
 
+  const cepDigitos = somenteDigitos(form.cep)
+  const cepInicial = somenteDigitos(inicial.cep)
+  const cepMudou = cepInicial !== '' && cepDigitos.length === 8 && cepDigitos !== cepInicial
+  const temPino = form.latitude != null && form.longitude != null
+
+  // CEP completo → rua, bairro, cidade e posição sugerida para o pino.
   useEffect(() => {
-    getBairros().then((lista) => {
-      setBairros(lista)
-      setForm((f) => (f.bairro ? f : { ...f, bairro: lista[0]?.nome ?? '' }))
-    })
-  }, [])
+    if (cepDigitos.length !== 8) {
+      setEndereco(null)
+      setErroCep('')
+      return
+    }
+    let ativo = true
+    const t = setTimeout(() => {
+      setBuscandoCep(true)
+      resolverCep(cepDigitos, form.numero.trim() || undefined)
+        .then((e) => {
+          if (!ativo) return
+          setEndereco(e)
+          setErroCep('')
+          // Na edição, o pino salvo só é substituído se o CEP mudou.
+          const mudouCep = cepDigitos !== cepInicial
+          if (!moveuPino.current && (mudouCep || inicial.latitude == null || inicial.longitude == null)) {
+            setForm((f) => ({ ...f, latitude: e.latitude, longitude: e.longitude }))
+          }
+        })
+        .catch((err) => {
+          if (!ativo) return
+          setEndereco(null)
+          setErroCep(getProblem(err).detail)
+        })
+        .finally(() => ativo && setBuscandoCep(false))
+    }, 400)
+    return () => {
+      ativo = false
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cepDigitos, form.numero])
 
   function alterar(campo: keyof NegocioRequest, valor: string) {
     setForm({ ...form, [campo]: valor })
@@ -38,10 +77,20 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
     if (Object.keys(restantes).length === 0) setErroGeral('')
   }
 
+  function moverPino(latitude: number, longitude: number) {
+    moveuPino.current = true
+    setForm((f) => ({ ...f, latitude, longitude }))
+  }
+
   async function enviar(e: FormEvent) {
     e.preventDefault()
+    if (!temPino) {
+      setErroGeral('Informe o CEP para posicionar o pino do negócio no mapa.')
+      return
+    }
     try {
-      await onSubmit({ ...form, cep: form.cep.replace(/\D/g, '') })
+      // `catalogo` sempre vai com a lista atual: salvar sem ele apaga o catálogo.
+      await onSubmit({ ...form, cep: cepDigitos, catalogo: form.catalogo ?? [] })
     } catch (err) {
       const problema = getProblem(err)
       setErros(problema.erros ?? {})
@@ -80,20 +129,38 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
 
       <div className="mt-[26px] grid grid-cols-2 gap-10">
         <Campo rotulo="CEP" erro={erros.cep}>
-          <Input placeholder="00000-000" value={form.cep} onChange={(e) => alterar('cep', e.target.value)} />
+          <Input placeholder="00000-000" inputMode="numeric" value={form.cep} onChange={(e) => alterar('cep', mascararCep(e.target.value))} />
         </Campo>
         <Campo rotulo="Número" erro={erros.numero}>
           <Input placeholder="123" value={form.numero} onChange={(e) => alterar('numero', e.target.value)} />
         </Campo>
       </div>
 
-      <Campo rotulo="Bairro" erro={erros.bairro} className="mt-4">
-        <Select value={form.bairro} onChange={(e) => alterar('bairro', e.target.value)}>
-          {bairros.map((b) => (
-            <option key={b.nome}>{b.nome}</option>
-          ))}
-        </Select>
-      </Campo>
+      {buscandoCep && <p className="mt-2 text-xs text-texto-secundario">Buscando endereço…</p>}
+      {erroCep && <p role="alert" className="mt-2 text-xs text-perigo">{erroCep}</p>}
+      {endereco && (
+        <p className="mt-3 rounded-input bg-superficie p-3 text-[13px] text-texto" data-testid="endereco-resolvido">
+          📍 {[endereco.logradouro, endereco.bairro].filter(Boolean).join(', ')} — {endereco.cidade}/{endereco.uf}
+        </p>
+      )}
+
+      {temPino && (
+        <div className="mt-4">
+          <p className="mb-2 text-[13px] font-semibold text-texto">Posição no mapa</p>
+          {endereco?.coordenadaAproximada && !moveuPino.current && (
+            <p role="status" className="mb-2 rounded-input bg-alerta-fundo p-3 text-[13px] text-perigo">
+              Não achamos a rua exata, arraste o pino até o negócio.
+            </p>
+          )}
+          {cepMudou && (
+            <p role="status" className="mb-2 rounded-input bg-alerta-fundo p-3 text-[13px] text-perigo">
+              O endereço mudou, confira o pino.
+            </p>
+          )}
+          <MapaPino latitude={form.latitude as number} longitude={form.longitude as number} onChange={moverPino} />
+          <p className="mt-1 text-xs text-texto-secundario">Arraste o pino ou clique no mapa para ajustar.</p>
+        </div>
+      )}
 
       <Campo rotulo="Descrição curta" erro={erros.descricao} className="mt-4">
         <Textarea

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import Button from '@/components/ui/Button'
 import { MensagemForm } from '@/components/ui/Estados'
 import { Input } from '@/components/ui/Field'
+import LocalDoCep from '@/components/ui/LocalDoCep'
 import { useAuth } from '@/hooks/useAuth'
 import { getProblem, type ProblemDetail } from '@/lib/problem'
 import { PATHS } from '@/routes/paths'
@@ -86,6 +87,7 @@ export default function CadastroPage() {
           erro={problema?.erros?.numero}
         />
       </div>
+      <LocalDoCep cep={cep} />
       <p className="-mt-2 font-corpo text-[11px] text-texto-secundario">
         Usamos isso pra te mostrar o que tem na sua rua — nunca é público no seu perfil.
       </p>

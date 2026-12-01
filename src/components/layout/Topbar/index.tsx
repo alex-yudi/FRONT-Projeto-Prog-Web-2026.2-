@@ -161,7 +161,7 @@ function MenuConta() {
 /** Barra verde do topo (Figma: componente Topbar 4:7): logo, bairro e conta. */
 export default function Topbar() {
   return (
-    <header className="relative z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center bg-primaria px-4 sm:px-8">
+    <header className="relative z-[2000] grid h-16 grid-cols-[1fr_auto_1fr] items-center bg-primaria px-4 sm:px-8">
       <Link to={PATHS.feed} className="justify-self-start font-display text-2xl font-black text-white">
         bairro.
       </Link>

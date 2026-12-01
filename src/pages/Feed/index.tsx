@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import AvisoCard from '@/components/aviso/AvisoCard'
+import EscolherBairro from '@/components/layout/EscolherBairro'
 import AvisoFormModal from '@/components/modals/AvisoFormModal'
 import Mapa, { type Pino } from '@/components/negocio/Mapa'
 import Button from '@/components/ui/Button'
@@ -14,7 +15,7 @@ import { getAvisos } from '@/services/avisos.service'
 import { getNegocios } from '@/services/negocios.service'
 import { getOfertas } from '@/services/ofertas.service'
 import { votar } from '@/services/votos.service'
-import type { AvisoResponse, NegocioResponse, OfertaResponse } from '@/types'
+import type { AvisoResponse, NegocioFiltros, NegocioResponse, OfertaResponse } from '@/types'
 import { emojiCategoriaNegocio, formatarDistancia, hojeISO, ofertaAtiva } from '@/utils/format'
 
 // Figma: 1:15 — Consumidor 2 — Feed-Mapa · 12:168 — Feed-Mapa (Bairro vazio)
@@ -29,8 +30,8 @@ interface DadosFeed {
   avisos: Record<number, AvisoResponse[]>
 }
 
-async function carregarFeed(bairro: string): Promise<DadosFeed> {
-  const negocios = await getNegocios({ bairro, size: 50 })
+async function carregarFeed(filtros: NegocioFiltros): Promise<DadosFeed> {
+  const negocios = await getNegocios({ ...filtros, size: 50 })
   const [listaOfertas, listaAvisos] = await Promise.all([
     Promise.all(negocios.map((n) => getOfertas(n.id))),
     Promise.all(negocios.map((n) => getAvisos(n.id, { size: 20 }))),
@@ -96,27 +97,24 @@ function CardPromo({ negocio, ofertas }: { negocio: NegocioResponse; ofertas: Of
 }
 
 export default function FeedPage() {
-  const { nome } = useBairro()
+  const { nome, filtros, centro, gps, precisaEscolherBairro } = useBairro()
   const { sessao } = useAuth()
   const navigate = useNavigate()
-  const { data, carregando, erro, recarregar } = useAsync(() => carregarFeed(nome), [nome])
+  const { data, carregando, erro, recarregar } = useAsync(() => carregarFeed(filtros), [filtros])
   const [postando, setPostando] = useState(false)
 
   const itens = useMemo(() => (data ? montarItens(data) : []), [data])
   const pinos = useMemo<Pino[]>(
     () =>
-      (data?.negocios ?? []).flatMap((n) =>
-        n.mapa
-          ? [
-              {
-                id: n.id,
-                nome: n.nome,
-                x: n.mapa.x,
-                y: n.mapa.y,
-                tipo: (data?.ofertas[n.id]?.length ?? 0) > 0 ? 'promo' : (data?.avisos[n.id]?.length ?? 0) > 0 ? 'aviso' : 'neutro',
-              } satisfies Pino,
-            ]
-          : [],
+      (data?.negocios ?? []).map(
+        (n) =>
+          ({
+            id: n.id,
+            nome: n.nome,
+            latitude: n.latitude ?? undefined,
+            longitude: n.longitude ?? undefined,
+            tipo: (data?.ofertas[n.id]?.length ?? 0) > 0 ? 'promo' : (data?.avisos[n.id]?.length ?? 0) > 0 ? 'aviso' : 'neutro',
+          }) satisfies Pino,
       ),
     [data],
   )
@@ -131,16 +129,22 @@ export default function FeedPage() {
     recarregar()
   }
 
-  const vazio = !!data && data.negocios.length === 0
+  const vazio = !!data && data.negocios.length === 0 && !precisaEscolherBairro
 
   return (
-    <div className="grid flex-1 lg:grid-cols-[3fr_2fr]">
-      <Mapa pinos={pinos} className="min-h-[300px] lg:min-h-[calc(100vh-4rem)]" />
+    <div className="grid min-w-0 flex-1 lg:h-[calc(100vh-4rem)] lg:grid-cols-[3fr_2fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <Mapa pinos={pinos} centro={centro} voce={gps} className="min-h-[300px] lg:h-full lg:min-h-0" />
 
-      <section className="bg-fundo-claro px-6 py-6">
+      <section className="min-w-0 bg-fundo-claro px-6 py-6 lg:overflow-y-auto">
         <h1 className="font-display text-2xl font-black text-texto">Perto de você</h1>
 
-        {carregando && !data && <Carregando />}
+        {precisaEscolherBairro && (
+          <div className="mt-4">
+            <EscolherBairro />
+          </div>
+        )}
+
+        {carregando && !data && !precisaEscolherBairro && <Carregando />}
         {erro && !data && (
           <div className="mt-6">
             <ErroBox erro={erro} onRetry={recarregar} />

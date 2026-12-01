@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { useBairro } from '@/hooks/useBairro'
 import { getProblem } from '@/lib/problem'
 import { PATHS } from '@/routes/paths'
+import { formatarDistancia } from '@/utils/format'
 import { getSessao } from '@/services/auth.service'
 import { getAvisos } from '@/services/avisos.service'
-import { getNegocio, reivindicarNegocio } from '@/services/negocios.service'
+import { deixarDeSeguirNegocio, getNegocio, reivindicarNegocio, seguirNegocio } from '@/services/negocios.service'
 import { getOfertas } from '@/services/ofertas.service'
 import type { AvisoResponse, CategoriaNegocio, NegocioResponse, OfertaResponse } from '@/types'
+import { distanciaMetros } from '@/utils/geo'
 import PostarAvisoModal from './components/PostarAvisoModal'
 
 const CATEGORIAS: Record<CategoriaNegocio, string> = {
@@ -51,7 +54,9 @@ function Perfil({ id }: { id: number }) {
   const [ofertas, setOfertas] = useState<OfertaResponse[]>([])
   const [avisos, setAvisos] = useState<AvisoResponse[]>([])
   const [erro, setErro] = useState('')
-  const [seguindo, setSeguindo] = useState(false)
+  const { gps } = useBairro()
+  const [erroSeguir, setErroSeguir] = useState('')
+  const [salvandoSeguir, setSalvandoSeguir] = useState(false)
   const [postando, setPostando] = useState(false)
   const [pedidoEnviado, setPedidoEnviado] = useState(false)
   const [erroPedido, setErroPedido] = useState('')
@@ -83,13 +88,36 @@ function Perfil({ id }: { id: number }) {
     }
   }
 
+  async function alternarSeguir() {
+    if (!logado) return navigate(PATHS.login)
+    if (!negocio) return
+    setSalvandoSeguir(true)
+    setErroSeguir('')
+    try {
+      if (negocio.seguindo) await deixarDeSeguirNegocio(id)
+      else await seguirNegocio(id)
+      setNegocio({ ...negocio, seguindo: !negocio.seguindo })
+    } catch (err) {
+      // 422: o dono não pode seguir o próprio negócio.
+      setErroSeguir(getProblem(err).detail)
+    } finally {
+      setSalvandoSeguir(false)
+    }
+  }
+
   if (!negocio) return <p className="px-16 py-10 text-texto-secundario">{erro || 'Carregando...'}</p>
 
   const temDono = negocio.donoId !== null
+  const seguindo = negocio.seguindo === true
+  const metros =
+    gps && negocio.latitude != null && negocio.longitude != null
+      ? distanciaMetros(gps, { latitude: negocio.latitude, longitude: negocio.longitude })
+      : null
+  const distancia = formatarDistancia(metros)
   const endereco = [
     CATEGORIAS[negocio.categoria],
     `${negocio.logradouro ?? 'Endereço não informado'}, ${negocio.numero} — ${negocio.bairro}`,
-    temDono ? negocio.distanciaMetros != null && `${negocio.distanciaMetros}m de você` : 'citado por vizinhos',
+    temDono ? distancia && `${distancia} de você` : 'citado por vizinhos',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -107,11 +135,18 @@ function Perfil({ id }: { id: number }) {
             </span>
           </div>
           <button
-            onClick={() => setSeguindo(!seguindo)}
+            onClick={() => void alternarSeguir()}
+            disabled={salvandoSeguir}
+            aria-pressed={seguindo}
             className="h-12 w-[140px] cursor-pointer rounded-card bg-primaria text-[15px] font-semibold text-fundo transition hover:brightness-110 active:scale-[0.99]"
           >
             {seguindo ? '✓ Seguindo' : '+ Seguir'}
           </button>
+          {erroSeguir && (
+            <p role="alert" className="absolute right-16 mt-24 max-w-xs text-xs text-perigo">
+              {erroSeguir}
+            </p>
+          )}
         </section>
       ) : (
         <section className="h-[180px] border-2 border-[#bfbaad] bg-[#e5e5e0] px-16 pt-[38px]">

@@ -24,11 +24,6 @@ export interface NegocioResponse {
   catalogo: string[]
   /** Só no GET /negocios/:id com login: se o usuário segue o negócio. null nas listas e para visitante. */
   seguindo?: boolean | null
-  /**
-   * @deprecated A API não envia este campo. Só mantém o mapa antigo do Feed e da Busca compilando
-   * até usarem `latitude`/`longitude` no `<Mapa>`.
-   */
-  mapa?: { x: number; y: number }
 }
 
 /** Mesmo formato para POST e PUT (envia todos os campos). */
@@ -44,8 +39,6 @@ export interface NegocioRequest {
   longitude?: number | null
   /** Até 30 itens de até 60 caracteres. No PUT, enviar a lista atual: sem ela, o catálogo é apagado. */
   catalogo?: string[]
-  /** @deprecated A API ignora: o bairro vem do CEP. Remover quando o NegocioForm parar de enviar. */
-  bairro?: string
 }
 
 export interface NegocioFiltros extends Paginacao {

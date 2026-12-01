@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import EscolherBairro from '@/components/layout/EscolherBairro'
 import Mapa, { type Pino } from '@/components/negocio/Mapa'
 import ChipGroup from '@/components/ui/ChipGroup'
 import { Carregando, ErroBox, Vazio } from '@/components/ui/Estados'
@@ -9,7 +10,7 @@ import { PATHS } from '@/routes/paths'
 import { getAvisos } from '@/services/avisos.service'
 import { getNegocios } from '@/services/negocios.service'
 import { getOfertas } from '@/services/ofertas.service'
-import type { AvisoResponse, CategoriaNegocio, NegocioResponse, OfertaResponse } from '@/types'
+import type { AvisoResponse, CategoriaNegocio, NegocioFiltros, NegocioResponse, OfertaResponse } from '@/types'
 import {
   CATEGORIAS_NEGOCIO,
   emojiCategoriaNegocio,
@@ -33,8 +34,8 @@ interface Linha {
   avisos: AvisoResponse[]
 }
 
-async function carregarLinhas(bairro: string): Promise<Linha[]> {
-  const negocios = await getNegocios({ bairro, size: 50 })
+async function carregarLinhas(filtros: NegocioFiltros): Promise<Linha[]> {
+  const negocios = await getNegocios({ ...filtros, size: 50 })
   return Promise.all(
     negocios.map(async (negocio) => {
       const [ofertas, avisos] = await Promise.all([getOfertas(negocio.id), getAvisos(negocio.id, { size: 50 })])
@@ -74,8 +75,8 @@ function Destaque({ linha }: { linha: Linha }) {
 }
 
 export default function BuscaPage() {
-  const { nome } = useBairro()
-  const { data, carregando, erro, recarregar } = useAsync(() => carregarLinhas(nome), [nome])
+  const { nome, filtros, centro, gps, precisaEscolherBairro } = useBairro()
+  const { data, carregando, erro, recarregar } = useAsync(() => carregarLinhas(filtros), [filtros])
   const [texto, setTexto] = useState('')
   const [termo, setTermo] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('TODOS')
@@ -96,25 +97,22 @@ export default function BuscaPage() {
 
   const pinos = useMemo<Pino[]>(
     () =>
-      resultados.flatMap((l) =>
-        l.negocio.mapa
-          ? [
-              {
-                id: l.negocio.id,
-                nome: l.negocio.nome,
-                x: l.negocio.mapa.x,
-                y: l.negocio.mapa.y,
-                tipo: l.ofertas.length > 0 ? 'promo' : l.avisos.length > 0 ? 'aviso' : 'neutro',
-              } satisfies Pino,
-            ]
-          : [],
+      resultados.map(
+        (l) =>
+          ({
+            id: l.negocio.id,
+            nome: l.negocio.nome,
+            latitude: l.negocio.latitude ?? undefined,
+            longitude: l.negocio.longitude ?? undefined,
+            tipo: l.ofertas.length > 0 ? 'promo' : l.avisos.length > 0 ? 'aviso' : 'neutro',
+          }) satisfies Pino,
       ),
     [resultados],
   )
 
   return (
-    <>
-      <section className="bg-fundo px-6 py-6 sm:px-[54px]">
+    <div className="flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:overflow-hidden">
+      <section className="shrink-0 bg-fundo px-6 py-6 sm:px-[54px]">
         <div className="flex items-center gap-2 rounded-card border border-borda bg-superficie px-4 shadow-card">
           <span aria-hidden="true">🔍</span>
           <input
@@ -131,11 +129,12 @@ export default function BuscaPage() {
         </div>
       </section>
 
-      <div className="grid flex-1 lg:grid-cols-[3fr_2fr]">
-        <Mapa pinos={pinos} className="min-h-[260px] lg:min-h-[calc(100vh-14rem)]" />
+      <div className="grid min-w-0 flex-1 lg:min-h-0 lg:grid-cols-[3fr_2fr] lg:grid-rows-[minmax(0,1fr)]">
+        <Mapa pinos={pinos} centro={centro} voce={gps} className="min-h-[260px] lg:h-full lg:min-h-0" />
 
-        <section className="bg-fundo-claro px-6 py-6" aria-live="polite">
-          {carregando && !data && <Carregando />}
+        <section className="min-w-0 bg-fundo-claro px-6 py-6 lg:overflow-y-auto" aria-live="polite">
+          {precisaEscolherBairro && <EscolherBairro />}
+          {carregando && !data && !precisaEscolherBairro && <Carregando />}
           {erro && !data && <ErroBox erro={erro} onRetry={recarregar} />}
           {data && (
             <>
@@ -177,6 +176,6 @@ export default function BuscaPage() {
           )}
         </section>
       </div>
-    </>
+    </div>
   )
 }

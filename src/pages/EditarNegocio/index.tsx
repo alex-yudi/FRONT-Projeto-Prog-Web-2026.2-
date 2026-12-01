@@ -15,8 +15,17 @@ export default function EditarNegocioPage() {
 
   useEffect(() => {
     getNegocio(id)
-      .then(({ nome, categoria, cep, numero, bairro, descricao }) =>
-        setInicial({ nome, categoria, cep: cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'), numero, bairro, descricao }),
+      .then(({ nome, categoria, cep, numero, descricao, latitude, longitude, catalogo }) =>
+        setInicial({
+          nome,
+          categoria,
+          cep: cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'),
+          numero,
+          descricao,
+          latitude,
+          longitude,
+          catalogo: catalogo ?? [],
+        }),
       )
       .catch((err) => setErro(getProblem(err).detail))
   }, [id])

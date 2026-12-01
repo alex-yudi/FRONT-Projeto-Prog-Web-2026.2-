@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Button from '@/components/ui/Button'
 import ConfirmModal from '@/components/ui/ConfirmModal'
+import LocalDoCep from '@/components/ui/LocalDoCep'
 import { Carregando, MensagemForm } from '@/components/ui/Estados'
 import { Input } from '@/components/ui/Field'
 import PhotoPicker from '@/components/ui/PhotoPicker'
@@ -107,6 +108,7 @@ export default function MinhaContaPage() {
             erro={problema?.erros?.numero}
           />
         </div>
+        <LocalDoCep cep={cep} inicial={usuario} />
         {/* TODO backend: PUT /usuarios/me não recebe senha; quando receber, habilitar este campo. */}
         <Input
           label="Nova senha"

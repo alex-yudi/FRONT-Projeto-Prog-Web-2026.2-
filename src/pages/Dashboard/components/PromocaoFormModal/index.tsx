@@ -41,6 +41,7 @@ interface Props {
 export default function PromocaoFormModal({ negocioId, oferta, onClose, onSaved }: Props) {
   const [nome, setNome] = useState(oferta?.nome ?? '')
   const [preco, setPreco] = useState(oferta ? oferta.preco.toFixed(2).replace('.', ',') : '')
+  const [unidade, setUnidade] = useState(oferta?.unidade ?? '')
   const [validade, setValidade] = useState<Validade | null>(oferta ? null : 'hoje')
   const [detalhes, setDetalhes] = useState(oferta?.descricao === SEM_DETALHES ? '' : (oferta?.descricao ?? ''))
   const [erro, setErro] = useState('')
@@ -59,6 +60,7 @@ export default function PromocaoFormModal({ negocioId, oferta, onClose, onSaved 
     const dados = {
       nome,
       preco: Number(precoLimpo),
+      unidade: unidade.trim() || null,
       descricao: detalhes.trim() || SEM_DETALHES,
       validade: validade ? calcularValidade(validade) : (oferta?.validade ?? null),
     }
@@ -87,6 +89,10 @@ export default function PromocaoFormModal({ negocioId, oferta, onClose, onSaved 
 
         <Campo rotulo="Preço promocional" className="mt-4">
           <Input placeholder="R$ 3,20" inputMode="decimal" value={preco} onChange={editar(setPreco)} />
+        </Campo>
+
+        <Campo rotulo="Unidade (opcional)" className="mt-4">
+          <Input placeholder="Ex: kg, dúzia, litro" maxLength={20} value={unidade} onChange={editar(setUnidade)} />
         </Campo>
 
         <Campo rotulo="Válido por" className="mt-4">

@@ -5,7 +5,7 @@ import { PATHS } from '@/routes/paths'
 import { criarNegocio } from '@/services/negocios.service'
 import type { NegocioRequest } from '@/types'
 
-const VAZIO: NegocioRequest = { nome: '', categoria: 'HORTIFRUTI', cep: '', numero: '', bairro: '', descricao: '' }
+const VAZIO: NegocioRequest = { nome: '', categoria: 'HORTIFRUTI', cep: '', numero: '', descricao: '', latitude: null, longitude: null, catalogo: [] }
 
 export default function CadastroNegocioPage() {
   const navigate = useNavigate()
