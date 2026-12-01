@@ -4,8 +4,8 @@ import type { AvisoRequest, AvisoResponse, Paginacao, RespostaDono } from '@/typ
 const base = (negocioId: number) => `/negocios/${negocioId}/avisos`
 
 /** GET — paginado e público. Não existe GET de um aviso por id. */
-export const getAvisos = (negocioId: number, params?: Paginacao) =>
-  api.get<AvisoResponse[]>(base(negocioId), params)
+export const getAvisos = (negocioId: number, params?: Paginacao, signal?: AbortSignal) =>
+  api.get<AvisoResponse[]>(base(negocioId), params, signal)
 
 export const criarAviso = (negocioId: number, dados: AvisoRequest) =>
   api.post<AvisoResponse>(base(negocioId), dados)

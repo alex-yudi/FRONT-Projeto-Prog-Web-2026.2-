@@ -12,7 +12,8 @@ import type {
  * GET /negocios — paginado. Use os `filtros` do `useBairro()`: com `raio` traz os negócios perto do
  * GPS (ignora o bairro); com `lat`/`lng` preenche `distanciaMetros`. `q` busca no nome e na descrição.
  */
-export const getNegocios = (filtros?: NegocioFiltros) => api.get<NegocioResponse[]>('/negocios', filtros)
+export const getNegocios = (filtros?: NegocioFiltros, signal?: AbortSignal) =>
+  api.get<NegocioResponse[]>('/negocios', filtros, signal)
 
 /** GET /negocios/:id — conta uma visualização (exceto para o dono); com login, traz `seguindo`. */
 export const getNegocio = (id: number) => api.get<NegocioResponse>(`/negocios/${id}`)

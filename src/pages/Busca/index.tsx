@@ -34,11 +34,14 @@ interface Linha {
   avisos: AvisoResponse[]
 }
 
-async function carregarLinhas(filtros: NegocioFiltros): Promise<Linha[]> {
-  const negocios = await getNegocios({ ...filtros, size: 50 })
+async function carregarLinhas(filtros: NegocioFiltros, signal: AbortSignal): Promise<Linha[]> {
+  const negocios = await getNegocios({ ...filtros, size: 50 }, signal)
   return Promise.all(
     negocios.map(async (negocio) => {
-      const [ofertas, avisos] = await Promise.all([getOfertas(negocio.id), getAvisos(negocio.id, { size: 50 })])
+      const [ofertas, avisos] = await Promise.all([
+        getOfertas(negocio.id, signal),
+        getAvisos(negocio.id, { size: 50 }, signal),
+      ])
       return { negocio, ofertas: ofertas.filter(ofertaAtiva), avisos }
     }),
   )
@@ -76,7 +79,7 @@ function Destaque({ linha }: { linha: Linha }) {
 
 export default function BuscaPage() {
   const { nome, modo, filtros, centro, gps, precisaEscolherBairro } = useBairro()
-  const { data, carregando, erro, recarregar } = useAsync(() => carregarLinhas(filtros), [filtros])
+  const { data, carregando, erro, recarregar } = useAsync((signal) => carregarLinhas(filtros, signal), [filtros])
   const [texto, setTexto] = useState('')
   const [termo, setTermo] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('TODOS')

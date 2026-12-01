@@ -39,7 +39,11 @@ function problema(status: number, title: string, detail: string, instance: strin
   return { type: 'about:blank', title, status, detail, instance, timestamp: new Date().toISOString() }
 }
 
-async function request<T>(metodo: Metodo, path: string, opcoes: { params?: Params; body?: unknown } = {}): Promise<T> {
+async function request<T>(
+  metodo: Metodo,
+  path: string,
+  opcoes: { params?: Params; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
   const url = montarUrl(path, opcoes.params)
   const token = tokenValido()
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -52,8 +56,11 @@ async function request<T>(metodo: Metodo, path: string, opcoes: { params?: Param
       method: metodo,
       headers,
       body: opcoes.body === undefined ? undefined : JSON.stringify(opcoes.body),
+      signal: opcoes.signal,
     })
-  } catch {
+  } catch (erro) {
+    // Cancelada por quem pediu (ex.: a tela mudou): repassa o AbortError, não é falha de conexão.
+    if (opcoes.signal?.aborted) throw erro
     throw new ApiError(problema(0, 'Sem conexão', 'Não foi possível conectar ao servidor. Tente novamente.', url))
   }
 
@@ -82,9 +89,15 @@ async function request<T>(metodo: Metodo, path: string, opcoes: { params?: Param
   return corpo as T
 }
 
-/** Atalhos usados pelos services: `api.get<NegocioResponse[]>('/negocios', { bairro })`. */
+/** É o erro de uma requisição cancelada pelo AbortController (não deve virar mensagem na tela). */
+export const foiCancelada = (erro: unknown) => erro instanceof DOMException && erro.name === 'AbortError'
+
+/**
+ * Atalhos usados pelos services: `api.get<NegocioResponse[]>('/negocios', { bairro })`.
+ * O `signal` do GET permite cancelar a requisição (o `useAsync` cancela quando a tela muda).
+ */
 export const api = {
-  get: <T>(path: string, params?: Params) => request<T>('GET', path, { params }),
+  get: <T>(path: string, params?: Params, signal?: AbortSignal) => request<T>('GET', path, { params, signal }),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, { body }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),

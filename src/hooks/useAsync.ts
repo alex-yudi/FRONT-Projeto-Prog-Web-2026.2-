@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react'
+import { foiCancelada } from '@/lib/http'
 import { getProblem, type ProblemDetail } from '@/lib/problem'
 
 interface Estado<T> {
@@ -9,32 +10,33 @@ interface Estado<T> {
 
 /**
  * Executa uma chamada assíncrona (normalmente um service) e acompanha o estado.
+ * - `fn` recebe um `AbortSignal`: repasse aos services para que a requisição seja cancelada na rede
+ *   quando `deps` muda, ao recarregar ou quando a tela é desmontada.
  * - Roda de novo quando `deps` muda (os dados antigos são descartados).
  * - `recarregar()` busca de novo mantendo os dados atuais na tela até a resposta chegar.
  */
-export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList) {
+export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: DependencyList) {
   const [estado, setEstado] = useState<Estado<T>>({ data: null, carregando: true, erro: null })
   const [tick, setTick] = useState(0)
   const chaveAnterior = useRef('')
 
   useEffect(() => {
-    let cancelado = false
+    const controle = new AbortController()
     const chave = JSON.stringify(deps)
     const mudou = chave !== chaveAnterior.current
     chaveAnterior.current = chave
 
     setEstado((atual) => ({ data: mudou ? null : atual.data, carregando: true, erro: null }))
-    fn().then(
+    fn(controle.signal).then(
       (data) => {
-        if (!cancelado) setEstado({ data, carregando: false, erro: null })
+        if (!controle.signal.aborted) setEstado({ data, carregando: false, erro: null })
       },
       (erro: unknown) => {
-        if (!cancelado) setEstado((atual) => ({ data: atual.data, carregando: false, erro: getProblem(erro) }))
+        if (controle.signal.aborted || foiCancelada(erro)) return
+        setEstado((atual) => ({ data: atual.data, carregando: false, erro: getProblem(erro) }))
       },
     )
-    return () => {
-      cancelado = true
-    }
+    return () => controle.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick])
 

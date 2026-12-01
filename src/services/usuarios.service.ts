@@ -19,7 +19,8 @@ export const atualizarMe = (dados: UsuarioAtualizacaoRequest) => api.put<Usuario
 /** DELETE /usuarios/me — soft delete; desvincula os negócios do usuário. */
 export const excluirMe = () => api.delete('/usuarios/me')
 
-export const getMeusAvisos = (params?: Paginacao) => api.get<AvisoResponse[]>('/usuarios/me/avisos', params)
+export const getMeusAvisos = (params?: Paginacao, signal?: AbortSignal) =>
+  api.get<AvisoResponse[]>('/usuarios/me/avisos', params, signal)
 
 /** GET /usuarios/me/negocios — negócios de que o usuário logado é dono, mais recentes primeiro. */
 export const getMeusNegocios = () => api.get<NegocioResponse[]>('/usuarios/me/negocios')

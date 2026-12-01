@@ -10,7 +10,7 @@ import type { AvisoResponse } from '@/types'
 
 // Figma: Consumidor 7 — Meus Avisos
 export default function MeusAvisosPage() {
-  const { data: avisos, carregando, erro, recarregar } = useAsync(() => getMeusAvisos({ size: 50 }), [])
+  const { data: avisos, carregando, erro, recarregar } = useAsync((signal) => getMeusAvisos({ size: 50 }, signal), [])
   const [editando, setEditando] = useState<AvisoResponse | null>(null)
   const [excluindo, setExcluindo] = useState<AvisoResponse | null>(null)
 

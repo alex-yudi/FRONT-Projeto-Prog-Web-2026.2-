@@ -31,7 +31,10 @@ export default function AvisoFormModal({ negocio, aviso, onClose, onSaved }: Pro
   const [problema, setProblema] = useState<ProblemDetail | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  const lista = useAsync(() => (precisaEscolher ? getNegocios({ size: 50 }) : Promise.resolve([])), [precisaEscolher])
+  const lista = useAsync(
+    (signal) => (precisaEscolher ? getNegocios({ size: 50 }, signal) : Promise.resolve([])),
+    [precisaEscolher],
+  )
 
   const nomeNegocio = aviso
     ? (aviso.negocioNome ?? 'este negócio')

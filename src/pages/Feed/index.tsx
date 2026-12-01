@@ -30,11 +30,11 @@ interface DadosFeed {
   avisos: Record<number, AvisoResponse[]>
 }
 
-async function carregarFeed(filtros: NegocioFiltros): Promise<DadosFeed> {
-  const negocios = await getNegocios({ ...filtros, size: 50 })
+async function carregarFeed(filtros: NegocioFiltros, signal: AbortSignal): Promise<DadosFeed> {
+  const negocios = await getNegocios({ ...filtros, size: 50 }, signal)
   const [listaOfertas, listaAvisos] = await Promise.all([
-    Promise.all(negocios.map((n) => getOfertas(n.id))),
-    Promise.all(negocios.map((n) => getAvisos(n.id, { size: 20 }))),
+    Promise.all(negocios.map((n) => getOfertas(n.id, signal))),
+    Promise.all(negocios.map((n) => getAvisos(n.id, { size: 20 }, signal))),
   ])
   const ofertas: DadosFeed['ofertas'] = {}
   const avisos: DadosFeed['avisos'] = {}
@@ -100,7 +100,7 @@ export default function FeedPage() {
   const { nome, modo, filtros, centro, gps, precisaEscolherBairro } = useBairro()
   const { sessao } = useAuth()
   const navigate = useNavigate()
-  const { data, carregando, erro, recarregar } = useAsync(() => carregarFeed(filtros), [filtros])
+  const { data, carregando, erro, recarregar } = useAsync((signal) => carregarFeed(filtros, signal), [filtros])
   const [postando, setPostando] = useState(false)
 
   const itens = useMemo(() => (data ? montarItens(data) : []), [data])
