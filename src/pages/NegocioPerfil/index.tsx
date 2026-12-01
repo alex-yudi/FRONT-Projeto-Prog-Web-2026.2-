@@ -44,11 +44,16 @@ const confirmado = (a: AvisoResponse) => a.votosUtil >= 5 && a.votosUtil > a.vot
 
 export default function NegocioPerfilPage() {
   const { id } = useParams()
-  return <Perfil key={id} id={Number(id)} />
+  const numero = Number(id)
+  if (!Number.isInteger(numero) || numero <= 0) {
+    return <p className="px-6 py-10 text-texto-secundario sm:px-16">Negócio não encontrado.</p>
+  }
+  return <Perfil key={id} id={numero} />
 }
 
 function Perfil({ id }: { id: number }) {
   const navigate = useNavigate()
+  const irParaLogin = () => navigate(PATHS.login, { state: { from: PATHS.negocio(id) } })
   const logado = getSessao() !== null
   const [negocio, setNegocio] = useState<NegocioResponse | null>(null)
   const [ofertas, setOfertas] = useState<OfertaResponse[]>([])
@@ -79,7 +84,7 @@ function Perfil({ id }: { id: number }) {
   }, [carregar])
 
   async function reivindicar() {
-    if (!logado) return navigate(PATHS.login)
+    if (!logado) return irParaLogin()
     try {
       await reivindicarNegocio(id)
       setPedidoEnviado(true)
@@ -89,7 +94,7 @@ function Perfil({ id }: { id: number }) {
   }
 
   async function alternarSeguir() {
-    if (!logado) return navigate(PATHS.login)
+    if (!logado) return irParaLogin()
     if (!negocio) return
     setSalvandoSeguir(true)
     setErroSeguir('')
@@ -105,7 +110,7 @@ function Perfil({ id }: { id: number }) {
     }
   }
 
-  if (!negocio) return <p className="px-16 py-10 text-texto-secundario">{erro || 'Carregando...'}</p>
+  if (!negocio) return <p className="px-6 py-10 text-texto-secundario sm:px-16">{erro || 'Carregando...'}</p>
 
   const temDono = negocio.donoId !== null
   const seguindo = negocio.seguindo === true
@@ -126,9 +131,9 @@ function Perfil({ id }: { id: number }) {
     <main className="pb-16 font-corpo">
       {/* Hero */}
       {temDono ? (
-        <section className="flex h-[220px] items-center justify-between bg-fundo-hero px-16">
+        <section className="relative flex flex-col gap-5 bg-fundo-hero px-6 py-8 sm:min-h-[220px] sm:flex-row sm:items-center sm:justify-between sm:px-16 sm:py-0">
           <div>
-            <h1 className="font-display text-[34px] leading-[44px] font-black">{negocio.nome}</h1>
+            <h1 className="font-display text-[28px] leading-9 font-black sm:text-[34px] sm:leading-[44px]">{negocio.nome}</h1>
             <p className="mt-1 leading-[22px] text-texto-medio">{endereco}</p>
             <span className="mt-3 inline-block w-[180px] rounded-md bg-primaria px-2.5 py-1.5 text-xs font-semibold text-fundo">
               ✓ PERFIL VERIFICADO
@@ -138,30 +143,30 @@ function Perfil({ id }: { id: number }) {
             onClick={() => void alternarSeguir()}
             disabled={salvandoSeguir}
             aria-pressed={seguindo}
-            className="h-12 w-[140px] cursor-pointer rounded-card bg-primaria text-[15px] font-semibold text-fundo transition hover:brightness-110 active:scale-[0.99]"
+            className="h-12 w-[140px] shrink-0 cursor-pointer rounded-card bg-primaria text-[15px] font-semibold text-fundo transition hover:brightness-110 active:scale-[0.99]"
           >
             {seguindo ? '✓ Seguindo' : '+ Seguir'}
           </button>
           {erroSeguir && (
-            <p role="alert" className="absolute right-16 mt-24 max-w-xs text-xs text-perigo">
+            <p role="alert" className="max-w-xs text-xs text-perigo sm:absolute sm:right-16 sm:bottom-6">
               {erroSeguir}
             </p>
           )}
         </section>
       ) : (
-        <section className="h-[180px] border-2 border-[#bfbaad] bg-[#e5e5e0] px-16 pt-[38px]">
-          <h1 className="font-display text-[32px] leading-[39px] font-black">{negocio.nome}</h1>
+        <section className="border-2 border-[#bfbaad] bg-[#e5e5e0] px-6 py-8 sm:h-[180px] sm:px-16 sm:pt-[38px] sm:pb-0">
+          <h1 className="font-display text-[28px] leading-9 font-black sm:text-[32px] sm:leading-[39px]">{negocio.nome}</h1>
           <p className="mt-[9px] leading-[19px] text-texto-medio">{endereco}</p>
-          <span className="mt-[15px] inline-block w-[280px] rounded-md border-[1.5px] border-texto-suave bg-superficie px-2.5 py-[5px] text-xs font-semibold text-texto-medio">
+          <span className="mt-[15px] inline-block max-w-full rounded-md border-[1.5px] border-texto-suave bg-superficie px-2.5 py-[5px] text-xs font-semibold text-texto-medio">
             ○ PERFIL AINDA NÃO REIVINDICADO
           </span>
         </section>
       )}
 
-      <div className="px-16">
+      <div className="px-6 sm:px-16">
         {/* Faixa de reivindicação (só sem dono) */}
         {!temDono && (
-          <section className="mt-8 flex min-h-[108px] items-center justify-between rounded-xl bg-primaria px-8 py-6">
+          <section className="mt-8 flex min-h-[108px] flex-col gap-4 rounded-xl bg-primaria px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div className="self-start">
               <h2 className="font-display text-[19px] leading-[23px] font-black text-white">Esse negócio é seu?</h2>
               <p className="mt-2 text-sm text-[#d8eae5]">
@@ -174,7 +179,7 @@ function Perfil({ id }: { id: number }) {
             ) : (
               <button
                 onClick={reivindicar}
-                className="h-[52px] w-[220px] cursor-pointer rounded-card bg-destaque text-[15px] font-semibold transition hover:brightness-95 active:scale-[0.99]"
+                className="h-[52px] w-full shrink-0 cursor-pointer rounded-card bg-destaque sm:w-[220px] text-[15px] font-semibold transition hover:brightness-95 active:scale-[0.99]"
               >
                 Reivindicar perfil
               </button>
@@ -189,9 +194,9 @@ function Perfil({ id }: { id: number }) {
             {ofertas.length === 0 ? (
               <p className="mt-5 text-sm text-texto-secundario">Nenhuma promoção ativa.</p>
             ) : (
-              <div className="mt-5 grid grid-cols-3 gap-6">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                 {ofertas.map((o) => (
-                  <div key={o.id} className="h-[140px] overflow-hidden rounded-card border-t-[6px] border-destaque bg-superficie px-6 pt-[22px] shadow-sm">
+                  <div key={o.id} className="min-h-[140px] overflow-hidden rounded-card border-t-[6px] border-destaque bg-superficie px-6 pt-[22px] pb-4 shadow-sm">
                     <p className="text-[17px] leading-5 font-semibold">{o.nome}</p>
                     <p className="mt-2.5 text-sm leading-[22px] text-texto-medio">{o.descricao}</p>
                     <p className="mt-3 font-display text-xl leading-7 font-black text-primaria">{formatarPreco(o)}</p>
@@ -203,9 +208,9 @@ function Perfil({ id }: { id: number }) {
             {negocio.catalogo && negocio.catalogo.length > 0 && (
               <>
                 <h2 className="mt-[46px] font-display text-2xl leading-7 font-black">Catálogo</h2>
-                <div className="mt-5 grid grid-cols-6 gap-4">
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
                   {negocio.catalogo.map((item) => (
-                    <div key={item} className="flex h-14 items-center rounded-input border border-borda-suave bg-superficie px-4 text-sm">
+                    <div key={item} className="flex min-h-14 items-center rounded-input border border-borda-suave bg-superficie px-4 text-sm">
                       {item}
                     </div>
                   ))}
@@ -216,12 +221,12 @@ function Perfil({ id }: { id: number }) {
         )}
 
         {/* Avisos da comunidade */}
-        <div className={`flex items-center justify-between ${temDono ? 'mt-[42px]' : 'mt-9'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 ${temDono ? 'mt-[42px]' : 'mt-9'}`}>
           <h2 className="font-display text-2xl leading-7 font-black">O que a comunidade disse</h2>
           {temDono && (
             <button
-              onClick={() => (logado ? setPostando(true) : navigate(PATHS.login))}
-              className="h-9 w-[176px] cursor-pointer rounded-input bg-primaria font-rotulo text-[13px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99]"
+              onClick={() => (logado ? setPostando(true) : irParaLogin())}
+              className="h-9 w-[176px] shrink-0 cursor-pointer rounded-input bg-primaria font-rotulo text-[13px] font-semibold text-white transition hover:brightness-110 active:scale-[0.99]"
             >
               + Postar um aviso
             </button>
@@ -230,10 +235,10 @@ function Perfil({ id }: { id: number }) {
         <div className={`space-y-3 ${temDono ? 'mt-4' : 'mt-5'}`}>
           {avisos.length === 0 && <p className="text-sm text-texto-secundario">Nenhum aviso ainda.</p>}
           {avisos.map((a) => (
-            <div key={a.id} className="flex min-h-[130px] items-start justify-between rounded-card border-l-[6px] border-primaria bg-superficie pt-8 pr-[26px] pb-5 pl-6 shadow-sm">
+            <div key={a.id} className="flex min-h-[130px] flex-col items-start justify-between gap-4 rounded-card border-l-[6px] border-primaria bg-superficie pt-6 pr-5 pb-5 pl-5 shadow-sm sm:flex-row sm:pt-8 sm:pr-[26px] sm:pl-6">
               <div>
                 <p className="leading-[22px] text-texto-medio">“{a.texto}”</p>
-                <p className="mt-[38px] text-[13px] leading-[18px] text-texto-secundario">
+                <p className="mt-4 text-[13px] sm:mt-[38px] leading-[18px] text-texto-secundario">
                   postado por um vizinho · {tempoRelativo(a.criadoEm)}
                 </p>
               </div>

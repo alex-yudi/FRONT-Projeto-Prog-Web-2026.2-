@@ -24,6 +24,7 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
   const [form, setForm] = useState<NegocioRequest>({ ...inicial, cep: mascararCep(inicial.cep) })
   const [erros, setErros] = useState<Record<string, string>>({})
   const [erroGeral, setErroGeral] = useState('')
+  const [enviando, setEnviando] = useState(false)
   const [endereco, setEndereco] = useState<EnderecoResolvido | null>(null)
   const [erroCep, setErroCep] = useState('')
   const [buscandoCep, setBuscandoCep] = useState(false)
@@ -84,10 +85,12 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
+    if (enviando) return
     if (!temPino) {
       setErroGeral('Informe o CEP para posicionar o pino do negócio no mapa.')
       return
     }
+    setEnviando(true)
     try {
       // `catalogo` sempre vai com a lista atual: salvar sem ele apaga o catálogo.
       await onSubmit({ ...form, cep: cepDigitos, catalogo: form.catalogo ?? [] })
@@ -95,6 +98,7 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
       const problema = getProblem(err)
       setErros(problema.erros ?? {})
       setErroGeral(problema.detail)
+      setEnviando(false)
     }
   }
 
@@ -178,9 +182,10 @@ export default function NegocioForm({ inicial, textoBotao, onSubmit }: Props) {
 
       <button
         type="submit"
-        className="mt-7 h-[52px] w-full cursor-pointer rounded-card bg-primaria font-semibold text-white transition hover:brightness-110 active:scale-[0.99]"
+        disabled={enviando}
+        className="mt-7 h-[52px] w-full cursor-pointer rounded-card bg-primaria font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
       >
-        {textoBotao}
+        {enviando ? 'Salvando…' : textoBotao}
       </button>
     </form>
   )

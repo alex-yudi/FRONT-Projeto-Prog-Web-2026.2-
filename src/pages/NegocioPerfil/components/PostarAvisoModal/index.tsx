@@ -68,7 +68,7 @@ export default function PostarAvisoModal({ negocioId, negocioNome, onClose, onSa
         {erro && <p className="mt-2 text-sm text-perigo">{erro}</p>}
 
         <p className="mt-3.5 text-[13px] leading-[18px] text-texto-secundario">
-          Seu post fica visível com seu nome de usuário e pode ser confirmado ou contestado por outros vizinhos.
+          Seu aviso aparece sem o seu nome, como “postado por um vizinho”, e pode ser confirmado ou contestado por outros vizinhos.
         </p>
 
         <button

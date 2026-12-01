@@ -37,7 +37,7 @@ const itemMenu =
   'block w-full px-4 py-2 text-left font-rotulo text-sm text-texto hover:bg-fundo-claro focus-visible:bg-fundo-claro'
 
 function SeletorBairro() {
-  const { bairros, nome, selecionar } = useBairro()
+  const { bairros, nome, selecionar, precisaEscolherBairro } = useBairro()
   const [aberto, setAberto] = useState(false)
   const ref = useFecharFora(aberto, () => setAberto(false))
 
@@ -51,7 +51,7 @@ function SeletorBairro() {
         className="flex items-center gap-1.5 rounded-input px-2 py-1 font-rotulo text-sm text-white hover:bg-white/10"
       >
         <span aria-hidden="true">📍</span>
-        {nome}
+        {precisaEscolherBairro ? 'Escolha o bairro' : nome}
         <span aria-hidden="true" className="text-[9px]">
           ▾
         </span>
@@ -60,10 +60,10 @@ function SeletorBairro() {
         <div className="absolute top-full left-1/2 z-40 -translate-x-1/2">
           <Menu>
             {bairros.map((b) => (
-              <li key={b.nome} role="option" aria-selected={b.nome === nome}>
+              <li key={b.nome} role="option" aria-selected={!precisaEscolherBairro && b.nome === nome}>
                 <button
                   type="button"
-                  className={`${itemMenu} ${b.nome === nome ? 'font-bold text-primaria' : ''}`}
+                  className={`${itemMenu} ${!precisaEscolherBairro && b.nome === nome ? 'font-bold text-primaria' : ''}`}
                   onClick={() => {
                     selecionar(b.nome)
                     setAberto(false)

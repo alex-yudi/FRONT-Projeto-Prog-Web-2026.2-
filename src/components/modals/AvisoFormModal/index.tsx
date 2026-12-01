@@ -102,7 +102,7 @@ export default function AvisoFormModal({ negocio, aviso, onClose, onSaved }: Pro
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           erro={problema?.erros?.texto}
-          ajuda="Seu post fica visível com seu nome de usuário e pode ser confirmado ou contestado por outros vizinhos."
+          ajuda="Seu aviso aparece sem o seu nome, como “postado por um vizinho”, e pode ser confirmado ou contestado por outros vizinhos."
         />
 
         {problema && !problema.erros && <MensagemForm>{problema.detail}</MensagemForm>}
