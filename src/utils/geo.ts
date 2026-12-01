@@ -6,8 +6,9 @@ export interface Coordenada {
 /** Centro de Mossoró: ponto padrão do mapa quando não há GPS nem bairro com negócios. */
 export const CENTRO_MOSSORO: Coordenada = { latitude: -5.1875, longitude: -37.3442 }
 
-/** Raio da busca por proximidade (regra: até 3 km da posição do usuário). */
-export const RAIO_PADRAO_METROS = 3000
+
+/** Raio da busca por proximidade (regra: até 2 km da posição do usuário). */
+export const RAIO_PADRAO_METROS = 2000
 
 const RAIO_TERRA_METROS = 6_371_000
 
